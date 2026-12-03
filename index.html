@@ -335,7 +335,7 @@ pre{white-space:pre-wrap;background:#060d11;border:1px solid var(--line);border-
         <label>期望出口 IP</label><input id="egressIP" placeholder="留空则只告警">
         <div class="row" style="margin-top:10px">
           <input id="dnsSel" value="Cloudflare / Google / AliDNS" readonly>
-          <button class="btn ghost" onclick="alert('仅前端，v2 才真发请求')">测出口</button>
+          <button class="btn ghost" onclick="toast('出口检测待接入，当前仅保存配置')">测出口</button>
         </div>
       </div>
 
@@ -725,7 +725,7 @@ function addRes(){const v=prompt('战果内容');if(!v)return;ress.unshift({v,at
 function clearRes(){ress=[];LS.set('px_res',ress);renderRes();render()}
 function exportRes(){
   const t=ress.map((r,i)=>`${i+1}. ${r.v}`).join('\n')||'（空）';
-  navigator.clipboard?.writeText(t);alert('战果已复制到剪贴板\n\n'+t.slice(0,300));
+  navigator.clipboard?.writeText(t);toast('战果已复制（'+ress.length+' 条）');
 }
 function renderRes(){
   const box=document.getElementById('resList');
@@ -749,7 +749,7 @@ function saveProf(){
   const p={url:document.getElementById('profURL').value.trim(),model:document.getElementById('profModel').value.trim(),
     key:document.getElementById('profKey').value.trim(),proto:document.getElementById('profProto').value,
     prio:+document.getElementById('profPrio').value||100};
-  if(!p.url||!p.model)return alert('至少填 URL 和模型');
+  if(!p.url||!p.model)return toast('至少填 URL 和模型');
   profs.push(p);curProf=profs.length-1;LS.set('px_profs',profs);LS.set('px_cur',curProf);
   renderProfs();chatSync();render();
 }
@@ -766,7 +766,7 @@ function renderProfs(){
   });
 }
 async function testProf(){
-  const p=profs[curProf];if(!p)return alert('先保存档案');
+  const p=profs[curProf];if(!p)return toast('先保存档案');
   document.getElementById('modelChip').textContent='测试中…';
   try{
     const r=await fetch(p.url.replace(/\/$/,'')+'/models',{headers:{authorization:'Bearer '+p.key}});
@@ -872,7 +872,7 @@ async function sendMsg(){
   const ta = document.getElementById('chatIn');
   const text = (ta.value||'').trim(); if (!text) return;
   const p = profs[curProf];
-  if (!p) { alert('先到「接入」配一个模型档案'); go('api', tabBtn('api')); return; }
+  if (!p) { toast('先去「接入」配模型'); setTimeout(()=>go('api', tabBtn('api')),700); return; }
   ta.value = ''; ta.style.height = 'auto';
   c.msgs.push({role:'user', content:text});
   if (c.msgs.length === 1) c.title = text.slice(0,16);
