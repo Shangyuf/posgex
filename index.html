@@ -189,7 +189,7 @@ pre{white-space:pre-wrap;background:#060d11;border:1px solid var(--line);border-
     <div class="dot"></div>
     <div class="logo">POSGEX</div>
     <div class="sp"></div>
-    <div class="chip" id="ver" style="margin-right:6px">v1.7</div>
+    <div class="chip" id="ver" style="margin-right:6px">v1.8</div>
     <div class="chip" id="modelChip">未接入模型</div>
   </div>
 
@@ -254,6 +254,20 @@ pre{white-space:pre-wrap;background:#060d11;border:1px solid var(--line);border-
         <button class="btn sm" onclick="newConvo()">＋ 新建</button>
       </div>
       <div class="sub">点开一条进入聊天</div>
+      <div class="card" id="actForm" style="display:none">
+        <div class="head"><b style="font-size:12.5px">新目标</b><div class="sp"></div>
+          <button class="btn sm ghost" onclick="hideActForm()">×</button></div>
+        <input id="actName" placeholder="目标 / 代号">
+        <div class="row" style="margin-top:8px">
+          <select id="actDir" style="flex:1">
+            <option>外挂</option><option>卡密逆向</option><option>免杀</option>
+            <option>远控/C2</option><option>钓鱼</option>
+          </select>
+          <button class="btn sm" onclick="addAct()">创建</button>
+        </div>
+        <textarea id="actNote" rows="2" placeholder="备注（可空）" style="margin-top:8px"></textarea>
+      </div>
+      <div id="actList"></div>
       <div id="convoList"></div>
     </section>
 
@@ -669,8 +683,9 @@ function addAct(){
   const n=aEl.value.trim();if(!n)return;
   acts.unshift({n,d:document.getElementById('actDir').value,t:document.getElementById('actNote').value.trim(),at:Date.now()});
   LS.set('px_acts',acts);
-  document.getElementById('actName').value='';document.getElementById('actNote').value='';
-  toggleForm();renderActs();render();document.getElementById('chatIn')?.focus();
+  const an=document.getElementById('actName'), nt=document.getElementById('actNote');
+  if(an) an.value=''; if(nt) nt.value='';
+  hideActForm(); renderActs(); render(); toast('目标已创建');document.getElementById('chatIn')?.focus();
 }
 function delAct(i){acts.splice(i,1);LS.set('px_acts',acts);renderActs();render()}
 function renderActs(){
@@ -739,7 +754,7 @@ function renderSkills(){
     const d=document.createElement('div');d.className='card';
     d.innerHTML=`<h3>${esc(s.n)}</h3><p>${esc(s.d)}</p>
       <div class="meta"><span class="tag g">${esc(s.g)}</span></div>
-      <pre style="display:none"></pre><button class="btn sm ghost" style="margin-top:8px">展开</button>`;
+      <pre style="display:none"></pre><button class="btn sm ghost" data-role="expand" style="margin-top:8px">展开</button>`;
     const pre=d.querySelector('pre'),btn=d.querySelector('button');let open=false;
     btn.onclick=()=>{open=!open;if(open){pre.textContent=s.b;pre.style.display='block';btn.textContent='收起'}
       else{pre.style.display='none';btn.textContent='展开'}};
@@ -899,11 +914,13 @@ function renderConvos(){
   });
 }
 
+function hideActForm(){ const f=document.getElementById("actForm"); if(f) f.style.display="none"; }
 function newConvo(){
   const empty = convos.find(c => !c.msgs || !c.msgs.length);
   if (empty) { curId = empty.id; saveConvos(); renderConvos(); openConvo(empty.id); return; }
   const c = {id:'c'+Date.now(), title:'新对话', at:Date.now(), msgs:[]};
   convos.push(c); curId = c.id; saveConvos(); renderConvos(); openConvo(c.id);
+  const fm=document.getElementById('actForm'); if(fm) fm.style.display='block';
 }
 let clearArm=false, clearT=null;
 function clearAllConvos(){
@@ -1071,7 +1088,6 @@ document.addEventListener('keydown', e => {
 
 /* ================= init ================= */
 try{ renderActs();renderRes();renderCats();renderAmmo();renderSkills();renderProfs();render();renderConvos(); }catch(e){ if(window.toast) toast("初始化出错："+e.message); }
-const _ib=document.getElementById('inputbar');if(_ib)_ib.style.display='flex';
 </script>
 <noscript><div style="position:fixed;inset:auto 0 0 0;z-index:99;background:#3a1206;color:#ffcc66;
   font:12px monospace;padding:10px 14px;text-align:center">当前是不跑脚本的预览 · 请用 Safari 打开（长按 → 共享 → 在 Safari 中打开）</div></noscript>
@@ -1082,10 +1098,6 @@ const _ib=document.getElementById('inputbar');if(_ib)_ib.style.display='flex';
   var lastAppend = '';
   function openPicker(kind){
     if(!ready()) return;
-    if(!$("fileVid")) {
-      var vi = document.createElement("input"); vi.type="file"; vi.id="fileVid";
-      vi.accept="video/*"; vi.style.display="none"; document.body.appendChild(vi);
-    }
     var el = kind==="image" ? $("fileImg") : kind==="video" ? $("fileVid") : $("fileAny");
     el.value=""; el.click();
   }
