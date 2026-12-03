@@ -139,6 +139,19 @@ pre{white-space:pre-wrap;background:#060d11;border:1px solid var(--line);border-
 .inputbar textarea{flex:1;max-height:92px;resize:none;border-radius:18px;padding:9px 12px}
 .inputbar button{width:46px;flex:none;border-radius:22px;padding:0}
 .chatmeta{display:flex;gap:6px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
+
+#p-chat{display:none;flex-direction:column;height:calc(100% - 4px)}
+#p-chat.on{display:flex}
+#p-chat .chatwrap{flex:1;overflow-y:auto;padding-bottom:8px}
+.composer{display:flex;gap:8px;padding:8px 0 10px;border-top:1px solid var(--line);background:#05080a}
+.composer textarea{flex:1;max-height:92px;resize:none;border-radius:18px;padding:9px 12px}
+.composer button{width:46px;flex:none;border-radius:22px;padding:0}
+.convo{display:flex;gap:10px;align-items:center;padding:11px 12px;border:1px solid var(--line);background:var(--card);
+  border-radius:12px;margin-bottom:9px}
+.convo .ct{flex:1;min-width:0}
+.convo h3{margin:0 0 3px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.convo p{margin:0;color:var(--dim2);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.convo .time{color:var(--dim2);font-size:10.5px;flex:none}
 </style>
 </head>
 <body>
@@ -210,35 +223,31 @@ pre{white-space:pre-wrap;background:#060d11;border:1px solid var(--line);border-
 
     </section>
 
-    <!-- 对话 -->
+    <!-- 对话：会话列表 -->
     <section class="page" id="p-act">
-      <div class="head"><b>对话</b><span id="actCount">0</span>
-        <span id="chatChip" style="color:var(--dim2);font-size:11px">未配置模型</span>
-        <div class="sp"></div>
-        <button class="btn sm" onclick="newTarget()">＋ 新建</button>
+      <div class="head"><b>对话</b><span id="actCount">0</span><div class="sp"></div>
+        <button class="btn sm" onclick="newConvo()">＋ 新建</button>
       </div>
-      <div class="sub">技能与弹药按内容自动挂载</div>
-
-      <div class="card" id="actForm" style="display:none">
-        <label>目标 / 代号</label><input id="actName" placeholder="例：CounterFlame 1.4.1 改包">
-        <label>方向</label>
-        <select id="actDir">
-          <option>外挂</option><option>卡密逆向</option><option>免杀</option>
-          <option>远控/C2</option><option>钓鱼</option>
-        </select>
-        <label>备注</label><textarea id="actNote" rows="3" placeholder="要点、约束、已知偏移"></textarea>
-        <div class="row" style="margin-top:12px">
-          <button class="btn wide" onclick="addAct()">创建</button>
-          <button class="btn ghost" onclick="toggleForm()">取消</button>
-        </div>
-      </div>
-
-      <div id="actList"></div>
-
-      <div class="hr"></div>
-      <div class="chatwrap" id="msgList"></div>
+      <div class="sub">点开一条进入聊天</div>
+      <div id="convoList"></div>
     </section>
 
+
+
+    <!-- 聊天详情 -->
+    <section class="page" id="p-chat">
+      <div class="head">
+        <button class="btn sm ghost" onclick="go('act',tabBtn('act'))">←</button>
+        <b id="chatTitle">对话</b><span id="chatChip">未配置模型</span>
+        <div class="sp"></div>
+        <button class="btn sm ghost" onclick="clearChat()">清空</button>
+      </div>
+      <div class="chatwrap" id="msgList"></div>
+      <div class="composer">
+        <textarea id="chatIn" rows="1" placeholder="说话…"></textarea>
+        <button class="btn" onclick="sendMsg()">↑</button>
+      </div>
+    </section>
 
     <!-- 弹药库 -->
     <section class="page" id="p-ammo">
@@ -349,13 +358,7 @@ pre{white-space:pre-wrap;background:#060d11;border:1px solid var(--line);border-
       <p class="note">应用层改不了物理 IP。出口 IP 由上游代理/VPN 决定；本模块只负责把请求送干净、隐藏本地 DNS、抹掉指纹，并如实回显结果。</p>
     </section>
   </div>
-
-  <div class="inputbar" id="inputbar">
-    <textarea id="chatIn" rows="1" placeholder="说目标…"></textarea>
-    <button class="btn" onclick="sendMsg()">↑</button>
-  </div>
-
-  <nav class="tabs" id="tabs">
+<nav class="tabs" id="tabs">
     <button class="on" data-t="ov" onclick="go('ov',this)"><svg viewBox="0 0 24 24"><path d="M4 12h6M14 12h6M12 4v6M12 14v6"/></svg>总览</button>
     <button data-t="act" onclick="go('act',this)"><svg viewBox="0 0 24 24"><path d="M5 19L19 5M19 5h-6M19 5v6"/></svg>对话</button>
     <button data-t="ammo" onclick="go('ammo',this)"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>弹药库</button>
@@ -598,7 +601,6 @@ function go(id,btn){
   document.getElementById('p-'+id).classList.add('on');
   document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('on'));
   (btn||tabBtn(id)).classList.add('on');
-  const ib=document.getElementById('inputbar');if(ib)ib.style.display=(id==='act')?'flex':'none';
   document.getElementById('pages').scrollTop=0;
 }
 
@@ -764,95 +766,143 @@ function showPrompt(){const b=document.getElementById('promptBox');b.textContent
 function resetPrompt(){document.getElementById('promptBox').textContent=PROMPT}
 
 
-/* ================= 对话 ================= */
-let convo = LS.get('px_convo', []);
+/* ================= 会话 ================= */
+let convos = LS.get('px_convos', []);
+let curId = LS.get('px_cur_convo', null);
+function curConvo(){ return convos.find(c => c.id === curId) || null }
+function saveConvos(){ LS.set('px_convos', convos); LS.set('px_cur_convo', curId) }
 
-function chatSync(){
-  const box=document.getElementById('msgList');
-  document.getElementById('chatChip').textContent = profs[curProf] ? profs[curProf].model : '未配置模型';
-  if(!convo.length){
-    box.innerHTML='<div class="msg s">说一句目标。技能与弹药按内容自动挂载。</div>';
+function renderConvos(){
+  const box = document.getElementById('convoList');
+  const n = document.getElementById('actCount');
+  if (n) n.textContent = convos.length;
+  if (!box) return;
+  if (!convos.length) {
+    box.innerHTML = '<div class="empty">还没有对话<br>点右上「＋ 新建」开一条</div>';
     return;
   }
-  box.innerHTML='';
-  convo.forEach(m=>{
-    const d=document.createElement('div');
-    d.className='msg '+(m.role==='user'?'u':'a');
-    d.textContent=m.content;
+  box.innerHTML = '';
+  convos.slice().sort((a,b)=>b.at-a.at).forEach(c=>{
+    const last = c.msgs.length ? c.msgs[c.msgs.length-1].content : '（空）';
+    const d = document.createElement('div');
+    d.className = 'convo';
+    d.onclick = () => openConvo(c.id);
+    d.innerHTML = '<div class="ict" style="width:32px;height:32px;border-radius:9px;border:1px solid var(--line2);display:grid;place-items:center;color:var(--acc);flex:none">💬</div>' +
+      '<div class="ct"><h3>' + esc(c.title||'新对话') + '</h3><p>' + esc(last.slice(0,40)) + '</p></div>' +
+      '<span class="time">' + new Date(c.at).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'}) + '</span>';
+    box.appendChild(d);
+  });
+}
+
+function newConvo(){
+  const c = {id:'c'+Date.now(), title:'新对话', at:Date.now(), msgs:[]};
+  convos.push(c); curId = c.id; saveConvos(); renderConvos(); openConvo(c.id);
+}
+function openConvo(id){
+  curId = id; saveConvos();
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
+  const pg = document.getElementById('p-chat');
+  pg.classList.add('on');
+  document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('on'));
+  tabBtn('act')?.classList.add('on');
+  const c = curConvo();
+  document.getElementById('chatTitle').textContent = c ? (c.title||'新对话') : '对话';
+  renderMsgs();
+  setTimeout(()=>document.getElementById('chatIn')?.focus(), 80);
+}
+function clearChat(){
+  const c = curConvo(); if (!c) return;
+  c.msgs = []; c.title = '新对话'; saveConvos(); renderMsgs(); renderConvos();
+}
+function renderMsgs(){
+  const box = document.getElementById('msgList');
+  const c = curConvo();
+  document.getElementById('chatChip').textContent = profs[curProf] ? profs[curProf].model : '未配置模型';
+  if (!c || !c.msgs.length) {
+    box.innerHTML = '<div class="msg s">说一句目标。技能与弹药按内容自动挂载。</div>';
+    return;
+  }
+  box.innerHTML = '';
+  c.msgs.forEach(m=>{
+    const d = document.createElement('div');
+    d.className = 'msg ' + (m.role === 'user' ? 'u' : 'a');
+    d.textContent = m.content;
     box.appendChild(d);
   });
   box.lastChild.scrollIntoView({block:'end'});
 }
-function clearChat(){convo=[];LS.set('px_convo',convo);chatSync()}
-function newChat(){convo=[];LS.set('px_convo',convo);chatSync();document.getElementById('chatIn')?.focus()}
-function newTarget(){newChat();const f=document.getElementById('actForm');if(f)f.style.display='block';document.getElementById('actName')?.focus()}
 
 function pickContext(q){
-  const qs=(q||'').toLowerCase();
-  const sk=SKILLS.filter(s=>(s.n+s.d).toLowerCase().includes(qs)||qs.length<3).slice(0,3);
-  const am=AMMO.filter(a=>(a.n+a.t.join('')).toLowerCase().includes(qs)||qs.length<3).slice(0,5);
+  const qs = (q||'').toLowerCase();
+  const sk = SKILLS.filter(s=>(s.n+s.d).toLowerCase().includes(qs)||qs.length<3).slice(0,3);
+  const am = AMMO.filter(a=>(a.n+a.t.join('')).toLowerCase().includes(qs)||qs.length<3).slice(0,5);
   let ctx='';
-  if(sk.length) ctx+='\n\n## 可用技能\n'+sk.map(s=>'- '+s.n+'：'+s.d).join('\n');
-  if(am.length) ctx+='\n\n## 可用弹药\n'+am.map(a=>'- '+a.n+'（'+a.pre+'）：'+a.p).join('\n');
+  if (sk.length) ctx += '\n\n## 可用技能\n' + sk.map(s=>'- '+s.n+'：'+s.d).join('\n');
+  if (am.length) ctx += '\n\n## 可用弹药\n' + am.map(a=>'- '+a.n+'（'+a.pre+'）：'+a.p).join('\n');
   return ctx;
 }
 
 async function sendMsg(){
-  const ta=document.getElementById('chatIn');
-  const text=(ta.value||'').trim();
-  if(!text) return;
-  const p=profs[curProf];
-  if(!p){ alert('先到「接入」配一个模型档案'); go('api',tabBtn('api')); return; }
-  ta.value='';ta.style.height='auto';
-  convo.push({role:'user',content:text});chatSync();
+  const c = curConvo(); if (!c) return;
+  const ta = document.getElementById('chatIn');
+  const text = (ta.value||'').trim(); if (!text) return;
+  const p = profs[curProf];
+  if (!p) { alert('先到「接入」配一个模型档案'); go('api', tabBtn('api')); return; }
+  ta.value = ''; ta.style.height = 'auto';
+  c.msgs.push({role:'user', content:text});
+  if (c.msgs.length === 1) c.title = text.slice(0,16);
+  c.at = Date.now(); saveConvos(); renderMsgs(); renderConvos();
 
   const sys = PROMPT + pickContext(text);
-  const body = p.proto==='Anthropic Messages'
-    ? {model:p.model,max_tokens:2048,system:sys,stream:true,
-       messages:convo.map(m=>({role:m.role,content:m.content}))}
-    : {model:p.model,stream:true,
-       messages:[{role:'system',content:sys},...convo]};
+  const body = p.proto === 'Anthropic Messages'
+    ? {model:p.model, max_tokens:2048, system:sys, stream:true,
+       messages:c.msgs.map(m=>({role:m.role, content:m.content}))}
+    : {model:p.model, stream:true,
+       messages:[{role:'system', content:sys}, ...c.msgs]};
+  const url = p.url.replace(/\/$/,'') + (p.proto === 'Anthropic Messages' ? '/messages' : '/chat/completions');
+  const headers = {'content-type':'application/json'};
+  if (p.proto === 'Anthropic Messages') {
+    headers['x-api-key'] = p.key; headers['anthropic-version'] = '2023-06-01';
+    headers['anthropic-dangerous-direct-browser-access'] = 'true';
+  } else headers['authorization'] = 'Bearer ' + p.key;
 
-  const url=p.url.replace(/\/$/,'') + (p.proto==='Anthropic Messages'?'/messages':'/chat/completions');
-  const headers={'content-type':'application/json'};
-  if(p.proto==='Anthropic Messages'){headers['x-api-key']=p.key;headers['anthropic-version']='2023-06-01';headers['anthropic-dangerous-direct-browser-access']='true'}
-  else headers['authorization']='Bearer '+p.key;
-
-  const box=document.getElementById('msgList');
-  const bubble=document.createElement('div');
-  bubble.className='msg a';bubble.textContent='…';box.appendChild(bubble);
-  let out='';
-  try{
-    const r=await fetch(url,{method:'POST',headers,body:JSON.stringify(body)});
-    if(!r.ok||!r.body) throw new Error('HTTP '+r.status);
-    const rd=r.body.getReader();const dec=new TextDecoder();let buf='';
-    while(true){
-      const {done,value}=await rd.read();if(done)break;
-      buf+=dec.decode(value,{stream:true});
-      const lines=buf.split('\n');buf=lines.pop();
-      for(const ln of lines){
-        const s=ln.trim();if(!s.startsWith('data:'))continue;
-        const json=s.slice(5).trim();if(json==='[DONE]')continue;
-        try{
-          const j=JSON.parse(json);
-          const d = p.proto==='Anthropic Messages'
-            ? (j.type==='content_block_delta'? j.delta?.text||'':'' )
-            : (j.choices?.[0]?.delta?.content||'');
-          if(d){out+=d;bubble.textContent=out;bubble.scrollIntoView({block:'end'})}
-        }catch(e){}
+  const box = document.getElementById('msgList');
+  const bubble = document.createElement('div');
+  bubble.className = 'msg a'; bubble.textContent = '…'; box.appendChild(bubble);
+  let out = '';
+  try {
+    const r = await fetch(url, {method:'POST', headers, body:JSON.stringify(body)});
+    if (!r.ok || !r.body) throw new Error('HTTP ' + r.status);
+    const rd = r.body.getReader(); const dec = new TextDecoder(); let buf = '';
+    while (true) {
+      const {done, value} = await rd.read(); if (done) break;
+      buf += dec.decode(value, {stream:true});
+      const lines = buf.split('\n'); buf = lines.pop();
+      for (const ln of lines) {
+        const s = ln.trim(); if (!s.startsWith('data:')) continue;
+        const json = s.slice(5).trim(); if (json === "[DONE]") continue;
+        try {
+          const j = JSON.parse(json);
+          const d = p.proto === 'Anthropic Messages'
+            ? (j.type === 'content_block_delta' ? (j.delta?.text || '') : '')
+            : (j.choices?.[0]?.delta?.content || '');
+          if (d) { out += d; bubble.textContent = out; bubble.scrollIntoView({block:'end'}); }
+        } catch(e) {}
       }
     }
-    convo.push({role:'assistant',content:out||'(空响应)'});
-    LS.set('px_convo',convo);chatSync();
-  }catch(e){
-    bubble.textContent='调用失败：'+e.message+'\n（多为 CORS 或 Key 无效，可换支持 CORS 的中转）';
+    c.msgs.push({role:'assistant', content: out || '(空响应)'});
+    saveConvos(); renderMsgs(); renderConvos();
+  } catch(e) {
+    bubble.textContent = '调用失败：' + e.message + '\n（多为 CORS 或 Key 无效，可换支持 CORS 的中转）';
   }
 }
 
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&document.activeElement?.id==='chatIn'){e.preventDefault();sendMsg()}});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey && document.activeElement?.id === 'chatIn') { e.preventDefault(); sendMsg(); }
+});
 
 /* ================= init ================= */
-renderActs();renderRes();renderCats();renderAmmo();renderSkills();renderProfs();render();chatSync();
+renderActs();renderRes();renderCats();renderAmmo();renderSkills();renderProfs();render();renderConvos();
 const _ib=document.getElementById('inputbar');if(_ib)_ib.style.display='flex';
 </script>
 <noscript><div style="position:fixed;inset:auto 0 0 0;z-index:99;background:#3a1206;color:#ffcc66;
