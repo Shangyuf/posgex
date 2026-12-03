@@ -260,7 +260,10 @@ pre{white-space:pre-wrap;background:#060d11;border:1px solid var(--line);border-
       </div>
       <div class="chatwrap" id="msgList"></div>
       <div class="composer">
-        <textarea id="chatIn" rows="1" placeholder="说话…"></textarea>
+        <button class="btn ghost" id="plusBtn" style="width:40px;flex:none;border-radius:20px;padding:0">＋</button>
+        <input type="file" id="fileImg" accept="image/*" style="display:none">
+        <input type="file" id="fileAny" style="display:none">
+        <textarea id="chatIn" rows="1" placeholder="说话，或发图片 / 文件…"></textarea>
         <button class="btn" onclick="sendMsg()">↑</button>
       </div>
     </section>
@@ -933,5 +936,83 @@ const _ib=document.getElementById('inputbar');if(_ib)_ib.style.display='flex';
 </script>
 <noscript><div style="position:fixed;inset:auto 0 0 0;z-index:99;background:#3a1206;color:#ffcc66;
   font:12px monospace;padding:10px 14px;text-align:center">当前是不跑脚本的预览 · 请用 Safari 打开（长按 → 共享 → 在 Safari 中打开）</div></noscript>
+<script>
+(function(){
+  var $=function(id){return document.getElementById(id)};
+  function ready(){ return $("fileImg") && $("chatIn"); }
+  function openPicker(kind){
+    if(!ready()) return;
+    var el = kind==="image" ? $("fileImg") : $("fileAny");
+    el.value=""; el.click();
+  }
+  function chip(label){
+    var ta=$("chatIn"); if(!ta) return;
+    var bar=$("attachBar");
+    if(!bar){ bar=document.createElement("div"); bar.id="attachBar";
+      bar.style.cssText="display:flex;gap:8px;align-items:center;margin:6px 0;padding:7px 10px;border:1px solid #1d333d;background:#0c171c;border-radius:10px;font-size:11px;color:#9fb9c4";
+      ta.parentNode.parentNode.insertBefore(bar, ta.parentNode); }
+    bar.textContent=label;
+  }
+  function appendToInput(text){
+    var ta=$("chatIn"); if(!ta) return;
+    ta.value = (ta.value ? ta.value + "\n\n" : "") + text;
+    ta.style.height="auto"; ta.style.height=Math.min(120, ta.scrollHeight)+"px"; ta.focus();
+  }
+  function handle(file, kind){
+    if(!file) return;
+    if(file.size > 25*1024*1024){ if(window.toast) toast("超过 25MB，先压缩或拆分"); return; }
+    var sz=(file.size/1024).toFixed(0)+"KB";
+    var rd=new FileReader();
+    if(kind==="image"){
+      rd.onload=function(){
+        var img=new Image();
+        img.onload=function(){
+          var max=1024, k=Math.min(1, max/Math.max(img.width,img.height));
+          var cv=document.createElement("canvas");
+          cv.width=Math.round(img.width*k); cv.height=Math.round(img.height*k);
+          cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
+          var data=cv.toDataURL("image/jpeg",0.82);
+          appendToInput("【图片】"+file.name+"（"+sz+"）\n"+data);
+          chip("🖼 "+file.name+" · "+sz);
+        };
+        img.src=rd.result;
+      };
+      rd.readAsDataURL(file);
+    } else {
+      rd.onload=function(){
+        var u8=new Uint8Array(rd.result);
+        var isText=/\.(txt|md|json|js|ts|py|sh|log|c|cpp|h|m|mm|swift|kt|java|yml|yaml|xml|plist|html|css|csv)$/i.test(file.name);
+        var body="";
+        if(isText){ body=new TextDecoder("utf-8",{fatal:false}).decode(u8).slice(0,20000); }
+        var tail = isText ? ("\n~~~\n"+body+"\n~~~") : "\n（二进制，未展开）";
+        appendToInput("【文件】"+file.name+"（"+sz+"）"+tail);
+        chip("📄 "+file.name+" · "+sz);
+      };
+      rd.readAsArrayBuffer(file);
+    }
+  }
+  function bind(){
+    var plus=$("plusBtn"); if(!plus || plus.dataset.bound) return;
+    plus.dataset.bound="1";
+    plus.onclick=function(e){ e.preventDefault(); openPicker("image"); };
+    plus.oncontextmenu=function(e){ e.preventDefault(); openPicker("file"); };
+    var menu=function(){
+      if(window.__plusMenu) return;
+      var d=document.createElement("div"); window.__plusMenu=d;
+      d.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:calc(120px + env(safe-area-inset-bottom));z-index:90;background:#0c171c;border:1px solid #1d333d;border-radius:12px;padding:6px;display:flex;flex-direction:column;gap:4px;min-width:160px";
+      d.innerHTML="<button class=\"btn ghost\" style=\"border:0\">🖼 发送图片</button><button class=\"btn ghost\" style=\"border:0\">📄 发送文件</button>";
+      d.children[0].onclick=function(){ d.remove(); window.__plusMenu=null; openPicker("image"); };
+      d.children[1].onclick=function(){ d.remove(); window.__plusMenu=null; openPicker("file"); };
+      document.body.appendChild(d);
+    };
+    plus.onclick=function(e){ e.preventDefault(); menu(); };
+    var fi=$("fileImg"), fa=$("fileAny");
+    if(fi) fi.onchange=function(ev){ handle(ev.target.files[0], "image"); };
+    if(fa) fa.onchange=function(ev){ handle(ev.target.files[0], "file"); };
+  }
+  document.addEventListener("DOMContentLoaded", bind);
+  setInterval(bind, 1200);
+})();
+</script>
 </body>
 </html>
