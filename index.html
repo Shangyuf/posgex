@@ -164,6 +164,12 @@ pre{white-space:pre-wrap;background:#060d11;border:1px solid var(--line);border-
 .sheetRow:last-child{border:0}
 .sheetRow .ic{width:26px;height:26px;border-radius:8px;border:1px solid #1d333d;display:grid;place-items:center;color:var(--acc);flex:none;font-size:13px}
 .sheetCancel{margin-top:6px;text-align:center;color:var(--dim);font-size:12.5px;padding:12px 0 4px}
+.ovhead{display:flex;align-items:center;gap:10px}
+.miniradar{position:relative;width:34px;height:34px;border-radius:50%;border:1px solid #10333f;flex:none;overflow:hidden}
+.miniradar:before{content:"";position:absolute;inset:9px;border-radius:50%;border:1px solid #0d2733}
+.miniradar:after{content:"";position:absolute;inset:5px;border-radius:50%;border:1px solid #0d2733;opacity:.6}
+.miniradar i{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,rgba(62,242,179,.55),transparent 30%);animation:sp 3.4s linear infinite}
+.miniradar b{position:absolute;left:50%;top:50%;width:3px;height:3px;margin:-1.5px 0 0 -1.5px;border-radius:50%;background:var(--acc);box-shadow:0 0 6px var(--acc)}
 </style>
 </head>
 <body>
@@ -189,7 +195,7 @@ pre{white-space:pre-wrap;background:#060d11;border:1px solid var(--line);border-
     <div class="dot"></div>
     <div class="logo">POSGEX</div>
     <div class="sp"></div>
-    <div class="chip" id="ver" style="margin-right:6px">v1.9</div>
+    <div class="chip" id="ver" style="margin-right:6px">v2.0</div>
     <div class="chip" id="modelChip">未接入模型</div>
   </div>
 
@@ -197,7 +203,7 @@ pre{white-space:pre-wrap;background:#060d11;border:1px solid var(--line);border-
 
     <!-- 总览 -->
     <section class="page on" id="p-ov">
-      <h2>总览</h2>
+      <div class="ovhead"><h2>总览</h2><div class="miniradar"><i></i><b></b></div></div>
       <div class="sub">外挂 · 卡密逆向 · 免杀 · 远控/C2 · 钓鱼</div>
 
       <div class="grid">
