@@ -831,16 +831,26 @@ function renderConvos(){
     const d = document.createElement('div');
     d.className = 'convo';
     d.onclick = () => openConvo(c.id);
-    d.innerHTML = '<div class="ict" style="width:32px;height:32px;border-radius:9px;border:1px solid var(--line2);display:grid;place-items:center;color:var(--acc);flex:none">💬</div>' +
+    d.innerHTML = '<div class="ict" style="width:32px;height:32px;border-radius:9px;border:1px solid var(--line2);display:grid;place-items:center;color:var(--acc);flex:none"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 5h16v11H9l-5 4z"/></svg></div>' +
       '<div class="ct"><h3>' + esc(c.title||'新对话') + '</h3><p>' + esc(last.slice(0,40)) + '</p></div>' +
-      '<span class="time">' + new Date(c.at).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'}) + '</span>';
+      '<span class="time">' + new Date(c.at).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'}) + '</span>' +
+      '<button class="btn sm ghost" onclick="delConvo(&quot;' + c.id + '&quot;, event)" style="flex:none;padding:4px 8px;margin-left:6px">×</button>';
     box.appendChild(d);
   });
 }
 
 function newConvo(){
+  const empty = convos.find(c => !c.msgs || !c.msgs.length);
+  if (empty) { curId = empty.id; saveConvos(); renderConvos(); openConvo(empty.id); return; }
   const c = {id:'c'+Date.now(), title:'新对话', at:Date.now(), msgs:[]};
   convos.push(c); curId = c.id; saveConvos(); renderConvos(); openConvo(c.id);
+}
+function delConvo(id, ev){
+  if (ev) ev.stopPropagation();
+  const i = convos.findIndex(c => c.id === id); if (i < 0) return;
+  convos.splice(i, 1);
+  if (curId === id) curId = convos[0] ? convos[0].id : null;
+  saveConvos(); renderConvos(); toast("已删除");
 }
 function openConvo(id){
   curId = id; saveConvos();
@@ -988,7 +998,7 @@ const _ib=document.getElementById('inputbar');if(_ib)_ib.style.display='flex';
           cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
           var data=cv.toDataURL("image/jpeg",0.82);
           appendToInput("【图片】"+file.name+"（"+sz+"）\n"+data);
-          chip("🖼 "+file.name+" · "+sz);
+          chip("图片 · "+file.name+" · "+sz);
         };
         img.src=rd.result;
       };
@@ -1001,7 +1011,7 @@ const _ib=document.getElementById('inputbar');if(_ib)_ib.style.display='flex';
         if(isText){ body=new TextDecoder("utf-8",{fatal:false}).decode(u8).slice(0,20000); }
         var tail = isText ? ("\n~~~\n"+body+"\n~~~") : "\n（二进制，未展开）";
         appendToInput("【文件】"+file.name+"（"+sz+"）"+tail);
-        chip("📄 "+file.name+" · "+sz);
+        chip("文件 · "+file.name+" · "+sz);
       };
       rd.readAsArrayBuffer(file);
     }
@@ -1016,8 +1026,8 @@ const _ib=document.getElementById('inputbar');if(_ib)_ib.style.display='flex';
       var wrap=document.createElement("div"); wrap.id="plusSheet"; wrap.className="sheetWrap";
       wrap.onclick=function(e){ if(e.target===wrap) wrap.remove(); };
       var sh=document.createElement("div"); sh.className="sheet";
-      sh.innerHTML = '<div class="sheetRow" data-k="image"><span class="ic">🖼</span><span>发送图片</span></div>' +
-                     '<div class="sheetRow" data-k="file"><span class="ic">📄</span><span>发送文件</span></div>' +
+      sh.innerHTML = '<div class="sheetRow" data-k="image"><span class="ic"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 6"/></svg></span><span>发送图片</span></div>' +
+                     '<div class="sheetRow" data-k="file"><span class="ic"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/></svg></span><span>发送文件</span></div>' +
                      '<div class="sheetCancel">取消</div>';
       sh.onclick=function(e){
         var row=e.target.closest(".sheetRow");
