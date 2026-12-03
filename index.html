@@ -312,7 +312,7 @@ pre{white-space:pre-wrap;background:#060d11;border:1px solid var(--line);border-
       <h2>接入矩阵</h2>
       <div class="sub">OpenAI 兼容 · 本地保存 · 多档案轮换</div>
 
-      <div class="card">
+      <div class="card" id="profForm">
         <h3>一键接入</h3>
         <p>选渠道自动填端点与模型，只补 Key。</p>
         <div class="row" style="margin-top:10px">
@@ -323,6 +323,10 @@ pre{white-space:pre-wrap;background:#060d11;border:1px solid var(--line);border-
         <label>协议</label>
         <select id="profProto"><option>OpenAI Chat</option><option>Anthropic Messages</option><option>OpenAI Responses</option></select>
         <label>Base URL</label><input id="profURL" placeholder="https://api.example.com/v1">
+        <div class="row" style="margin-top:8px">
+          <button class="btn sm ghost" onclick="fetchModels()">拉取模型列表</button>
+          <span id="modelHint" style="color:var(--dim2);font-size:11px;align-self:center"></span>
+        </div>
         <label>模型</label><input id="profModel" placeholder="deepseek-chat">
         <label>API Key</label><input id="profKey" type="password" placeholder="sk-...">
         <label>优先级</label><input id="profPrio" type="number" value="100">
@@ -333,7 +337,7 @@ pre{white-space:pre-wrap;background:#060d11;border:1px solid var(--line);border-
       </div>
 
       <div class="card">
-        <div class="head"><b>档案池</b><span>按优先级调度</span></div>
+        <div class="head"><b>档案池</b><span>按优先级调度</span><div class="sp"></div><button class="btn sm ghost" onclick="showProfForm()">＋ 档案</button></div>
         <div id="profList"></div>
       </div>
 
@@ -768,13 +772,56 @@ const PRESETS={
 };
 function preset(k){const p=PRESETS[k];document.getElementById('profURL').value=p.url;
   document.getElementById('profModel').value=p.model;document.getElementById('profProto').value=p.proto}
+async function fetchModels(){
+  const url=(document.getElementById('profURL').value||'').trim().replace(/\/$/,'');
+  const key=(document.getElementById('profKey').value||'').trim();
+  const hint=document.getElementById('modelHint');
+  if(!url) return toast('先填 Base URL');
+  hint.textContent='拉取中…';
+  try{
+    const r=await fetch(url+'/models',{headers:key?{authorization:'Bearer '+key}:{}});
+    const t=await r.text();
+    let ids=[];
+    try{ const j=JSON.parse(t); ids=(j.data||j.models||[]).map(m=>m.id||m.name).filter(Boolean); }catch(e){}
+    if(!ids.length){ hint.textContent='没拿到列表'; toast('返回：'+t.slice(0,120)); return; }
+    hint.textContent=ids.length+' 个模型';
+    showModelSheet(ids);
+  }catch(e){ hint.textContent='失败'; toast('拉取失败：'+e.message); }
+}
+function showModelSheet(ids){
+  const old=document.getElementById('modelSheet'); if(old) old.remove();
+  const wrap=document.createElement('div'); wrap.id='modelSheet'; wrap.className='sheetWrap';
+  wrap.onclick=function(e){ if(e.target===wrap) wrap.remove(); };
+  const sh=document.createElement('div'); sh.className='sheet';
+  sh.innerHTML='<div style="padding:8px 8px 10px;color:var(--dim);font-size:11.5px">选择模型</div>';
+  const list=document.createElement("div");
+  list.style.cssText="max-height:46vh;overflow:auto";
+  ids.forEach(function(id){
+    const row=document.createElement('div'); row.className='sheetRow';
+    row.innerHTML='<span class="ic"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="8"/><path d="M12 8v8M8 12h8"/></svg></span><span>'+id+'</span>';
+    row.onclick=function(){
+      document.getElementById('profModel').value=id;
+      wrap.remove();
+      toast('已选 '+id);
+    };
+    list.appendChild(row);
+  });
+  sh.appendChild(list);
+  const cancel=document.createElement('div'); cancel.className='sheetCancel'; cancel.textContent='取消';
+  cancel.onclick=function(){ wrap.remove(); };
+  sh.appendChild(cancel);
+  wrap.appendChild(sh); document.body.appendChild(wrap);
+}
+function showProfForm(){ const f=document.getElementById("profForm"); if(f){ f.style.display="block"; f.scrollIntoView({block:"start"}); } }
 function saveProf(){
   const p={url:document.getElementById('profURL').value.trim(),model:document.getElementById('profModel').value.trim(),
     key:document.getElementById('profKey').value.trim(),proto:document.getElementById('profProto').value,
     prio:+document.getElementById('profPrio').value||100};
   if(!p.url||!p.model)return toast('至少填 URL 和模型');
   profs.push(p);curProf=profs.length-1;LS.set('px_profs',profs);LS.set('px_cur',curProf);
-  renderProfs();chatSync();render();
+  renderProfs();render();
+  const form=document.getElementById('profForm'); if(form) form.style.display='none';
+  toast('档案已保存');
 }
 function useProf(i){curProf=i;LS.set('px_cur',curProf);renderProfs();render()}
 function renderProfs(){
@@ -983,7 +1030,8 @@ async function sendMsg(){
   let out = '';
   try {
     const r = await fetch(url, {method:'POST', headers, body:JSON.stringify(body)});
-    if (!r.ok || !r.body) throw new Error('HTTP ' + r.status);
+    if (!r.ok) { let t=''; try{ t=await r.text(); }catch(e){} throw new Error('HTTP ' + r.status + (t? ' · ' + t.slice(0,160):'')); }
+    if (!r.body) throw new Error('无响应体');
     const rd = r.body.getReader(); const dec = new TextDecoder(); let buf = '';
     while (true) {
       const {done, value} = await rd.read(); if (done) break;
