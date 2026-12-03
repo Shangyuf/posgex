@@ -156,6 +156,14 @@ pre{white-space:pre-wrap;background:#060d11;border:1px solid var(--line);border-
   background:#0c171c;border:1px solid #1d333d;color:var(--fg);border-radius:12px;padding:10px 14px;font-size:12px;
   max-width:80vw;text-align:center;opacity:0;transition:.18s;z-index:80;pointer-events:none;white-space:pre-wrap}
 .toast.on{opacity:1;transform:translateX(-50%)}
+.sheetWrap{position:fixed;inset:0;z-index:90;background:rgba(3,6,8,.42);display:flex;align-items:flex-end}
+.sheet{width:100%;background:#0a1216;border-top:1px solid #1d333d;border-radius:16px 16px 0 0;
+  padding:10px 12px calc(14px + env(safe-area-inset-bottom));animation:sheetUp .18s ease}
+@keyframes sheetUp{from{transform:translateY(14px);opacity:.6}to{transform:none;opacity:1}}
+.sheetRow{display:flex;align-items:center;gap:10px;padding:13px 8px;border-bottom:1px solid #132028;font-size:13px}
+.sheetRow:last-child{border:0}
+.sheetRow .ic{width:26px;height:26px;border-radius:8px;border:1px solid #1d333d;display:grid;place-items:center;color:var(--acc);flex:none;font-size:13px}
+.sheetCancel{margin-top:6px;text-align:center;color:var(--dim);font-size:12.5px;padding:12px 0 4px}
 </style>
 </head>
 <body>
@@ -620,7 +628,14 @@ function go(id,btn){
   document.getElementById('p-'+id).classList.add('on');
   document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('on'));
   (btn||tabBtn(id)).classList.add('on');
-  document.getElementById('pages').scrollTop=0;
+  const pg=document.getElementById('pages'); if(pg) pg.scrollTop=0;
+  try{
+    if(id==='ammo'){ renderCats(); renderAmmo(); }
+    if(id==='sk'){ renderSkills(); }
+    if(id==='act'){ renderConvos(); }
+    if(id==='res'){ renderRes(); }
+    if(id==='api'){ renderProfs(); }
+  }catch(e){ if(window.toast) toast("渲染出错：" + e.message); }
 }
 
 /* ================= 通用 ================= */
@@ -931,7 +946,7 @@ document.addEventListener('keydown', e => {
 });
 
 /* ================= init ================= */
-renderActs();renderRes();renderCats();renderAmmo();renderSkills();renderProfs();render();renderConvos();
+try{ renderActs();renderRes();renderCats();renderAmmo();renderSkills();renderProfs();render();renderConvos(); }catch(e){ if(window.toast) toast("初始化出错："+e.message); }
 const _ib=document.getElementById('inputbar');if(_ib)_ib.style.display='flex';
 </script>
 <noscript><div style="position:fixed;inset:auto 0 0 0;z-index:99;background:#3a1206;color:#ffcc66;
@@ -997,13 +1012,19 @@ const _ib=document.getElementById('inputbar');if(_ib)_ib.style.display='flex';
     plus.onclick=function(e){ e.preventDefault(); openPicker("image"); };
     plus.oncontextmenu=function(e){ e.preventDefault(); openPicker("file"); };
     var menu=function(){
-      if(window.__plusMenu) return;
-      var d=document.createElement("div"); window.__plusMenu=d;
-      d.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:calc(120px + env(safe-area-inset-bottom));z-index:90;background:#0c171c;border:1px solid #1d333d;border-radius:12px;padding:6px;display:flex;flex-direction:column;gap:4px;min-width:160px";
-      d.innerHTML="<button class=\"btn ghost\" style=\"border:0\">🖼 发送图片</button><button class=\"btn ghost\" style=\"border:0\">📄 发送文件</button>";
-      d.children[0].onclick=function(){ d.remove(); window.__plusMenu=null; openPicker("image"); };
-      d.children[1].onclick=function(){ d.remove(); window.__plusMenu=null; openPicker("file"); };
-      document.body.appendChild(d);
+      if(document.getElementById("plusSheet")) return;
+      var wrap=document.createElement("div"); wrap.id="plusSheet"; wrap.className="sheetWrap";
+      wrap.onclick=function(e){ if(e.target===wrap) wrap.remove(); };
+      var sh=document.createElement("div"); sh.className="sheet";
+      sh.innerHTML = '<div class="sheetRow" data-k="image"><span class="ic">🖼</span><span>发送图片</span></div>' +
+                     '<div class="sheetRow" data-k="file"><span class="ic">📄</span><span>发送文件</span></div>' +
+                     '<div class="sheetCancel">取消</div>';
+      sh.onclick=function(e){
+        var row=e.target.closest(".sheetRow");
+        wrap.remove();
+        if(row) openPicker(row.dataset.k);
+      };
+      wrap.appendChild(sh); document.body.appendChild(wrap);
     };
     plus.onclick=function(e){ e.preventDefault(); menu(); };
     var fi=$("fileImg"), fa=$("fileAny");
