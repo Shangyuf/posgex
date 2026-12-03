@@ -189,7 +189,7 @@ pre{white-space:pre-wrap;background:#060d11;border:1px solid var(--line);border-
     <div class="dot"></div>
     <div class="logo">POSGEX</div>
     <div class="sp"></div>
-    <div class="chip" id="ver" style="margin-right:6px">v1.6</div>
+    <div class="chip" id="ver" style="margin-right:6px">v1.7</div>
     <div class="chip" id="modelChip">未接入模型</div>
   </div>
 
@@ -312,8 +312,8 @@ pre{white-space:pre-wrap;background:#060d11;border:1px solid var(--line);border-
       <h2>接入矩阵</h2>
       <div class="sub">OpenAI 兼容 · 本地保存 · 多档案轮换</div>
 
-      <div class="card" id="profForm">
-        <h3>一键接入</h3>
+      <div class="card" id="profForm" style="display:none">
+        <div class="head"><h3 style="margin:0">配置档案</h3><div class="sp"></div><button class="btn sm ghost" onclick="hideProfForm()">×</button></div>
         <p>选渠道自动填端点与模型，只补 Key。</p>
         <div class="row" style="margin-top:10px">
           <button class="btn sm" onclick="preset('openai')">OpenAI</button>
@@ -812,6 +812,15 @@ function showModelSheet(ids){
   sh.appendChild(cancel);
   wrap.appendChild(sh); document.body.appendChild(wrap);
 }
+function hideProfForm(){ const f=document.getElementById('profForm'); if(f) f.style.display='none'; }
+function delProf(i, ev){
+  if (ev) ev.stopPropagation();
+  profs.splice(i, 1);
+  if (curProf >= profs.length) curProf = profs.length - 1;
+  if (curProf < 0) curProf = -1;
+  LS.set('px_profs', profs); LS.set('px_cur', curProf);
+  renderProfs(); render(); toast('档案已删除');
+}
 function showProfForm(){ const f=document.getElementById("profForm"); if(f){ f.style.display="block"; f.scrollIntoView({block:"start"}); } }
 function saveProf(){
   const p={url:document.getElementById('profURL').value.trim(),model:document.getElementById('profModel').value.trim(),
@@ -820,7 +829,7 @@ function saveProf(){
   if(!p.url||!p.model)return toast('至少填 URL 和模型');
   profs.push(p);curProf=profs.length-1;LS.set('px_profs',profs);LS.set('px_cur',curProf);
   renderProfs();render();
-  const form=document.getElementById('profForm'); if(form) form.style.display='none';
+  hideProfForm();
   toast('档案已保存');
 }
 function useProf(i){curProf=i;LS.set('px_cur',curProf);renderProfs();render()}
@@ -831,7 +840,7 @@ function renderProfs(){
     d.innerHTML=`<h3>${esc(p.model)}</h3><p>${esc(p.url)} · ${esc(p.proto)} · 优先级 ${p.prio}</p>
       <div class="meta"><span class="tag ${p.key?'g':'b'}">${p.key?'已配置密钥':'未配置密钥'}</span>
       ${i===curProf?'<span class="tag g">当前</span>':'<span class="tag">备用</span>'}</div>
-      <div class="row" style="margin-top:8px"><button class="btn sm ghost" onclick="useProf(${i})">使用</button></div>`;
+      <div class="row" style="margin-top:8px"><button class="btn sm ghost" onclick="useProf(${i})">使用</button><button class="btn sm ghost" style="color:#ff5d6c;border-color:#3a1216" onclick="delProf(${i}, event)">删除</button></div>`;
     box.appendChild(d);
   });
 }
