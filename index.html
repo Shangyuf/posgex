@@ -208,11 +208,38 @@ pre{white-space:pre-wrap;background:#060d11;border:1px solid var(--line);border-
         <span class="tag b" id="miniProf">0</span>
       </div>
 
+    </section>
+
+    <!-- 对话 -->
+    <section class="page" id="p-act">
+      <div class="head"><b>对话</b><span id="actCount">0</span>
+        <span id="chatChip" style="color:var(--dim2);font-size:11px">未配置模型</span>
+        <div class="sp"></div>
+        <button class="btn sm ghost" onclick="newChat()">＋ 对话</button>
+        <button class="btn sm" onclick="toggleForm()">＋ 目标</button>
+      </div>
+      <div class="sub">说目标，技能与弹药按需挂载</div>
+
+      <div class="card" id="actForm" style="display:none">
+        <label>目标 / 代号</label><input id="actName" placeholder="例：CounterFlame 1.4.1 改包">
+        <label>方向</label>
+        <select id="actDir">
+          <option>外挂</option><option>卡密逆向</option><option>免杀</option>
+          <option>远控/C2</option><option>钓鱼</option>
+        </select>
+        <label>备注</label><textarea id="actNote" rows="3" placeholder="要点、约束、已知偏移"></textarea>
+        <div class="row" style="margin-top:12px">
+          <button class="btn wide" onclick="addAct()">创建</button>
+          <button class="btn ghost" onclick="toggleForm()">取消</button>
+        </div>
+      </div>
+
       <div id="actList"></div>
 
       <div class="hr"></div>
       <div class="chatwrap" id="msgList"></div>
     </section>
+
 
     <!-- 弹药库 -->
     <section class="page" id="p-ammo">
@@ -595,9 +622,10 @@ function render(){
 }
 
 /* ================= 对话目标 ================= */
-function toggleForm(){const f=document.getElementById('actForm');f.style.display=f.style.display==='none'?'block':'none'}
+function toggleForm(){const f=document.getElementById('actForm');if(!f)return;f.style.display=(f.style.display==='none')?'block':'none'}
 function addAct(){
-  const n=document.getElementById('actName').value.trim();if(!n)return;
+  const aEl=document.getElementById('actName');if(!aEl)return;
+  const n=aEl.value.trim();if(!n)return;
   acts.unshift({n,d:document.getElementById('actDir').value,t:document.getElementById('actNote').value.trim(),at:Date.now()});
   LS.set('px_acts',acts);
   document.getElementById('actName').value='';document.getElementById('actNote').value='';
