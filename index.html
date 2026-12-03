@@ -215,10 +215,9 @@ pre{white-space:pre-wrap;background:#060d11;border:1px solid var(--line);border-
       <div class="head"><b>对话</b><span id="actCount">0</span>
         <span id="chatChip" style="color:var(--dim2);font-size:11px">未配置模型</span>
         <div class="sp"></div>
-        <button class="btn sm ghost" onclick="newChat()">＋ 对话</button>
-        <button class="btn sm" onclick="toggleForm()">＋ 目标</button>
+        <button class="btn sm" onclick="newTarget()">＋ 新建</button>
       </div>
-      <div class="sub">说目标，技能与弹药按需挂载</div>
+      <div class="sub">技能与弹药按内容自动挂载</div>
 
       <div class="card" id="actForm" style="display:none">
         <label>目标 / 代号</label><input id="actName" placeholder="例：CounterFlame 1.4.1 改包">
@@ -352,7 +351,7 @@ pre{white-space:pre-wrap;background:#060d11;border:1px solid var(--line);border-
   </div>
 
   <div class="inputbar" id="inputbar">
-    <textarea id="chatIn" rows="1" placeholder="说目标：改包 / 补丁 / 卡密 / 免杀 / 远控 / 钓鱼…"></textarea>
+    <textarea id="chatIn" rows="1" placeholder="说目标…"></textarea>
     <button class="btn" onclick="sendMsg()">↑</button>
   </div>
 
@@ -629,7 +628,7 @@ function addAct(){
   acts.unshift({n,d:document.getElementById('actDir').value,t:document.getElementById('actNote').value.trim(),at:Date.now()});
   LS.set('px_acts',acts);
   document.getElementById('actName').value='';document.getElementById('actNote').value='';
-  toggleForm();renderActs();render();
+  toggleForm();renderActs();render();document.getElementById('chatIn')?.focus();
 }
 function delAct(i){acts.splice(i,1);LS.set('px_acts',acts);renderActs();render()}
 function renderActs(){
@@ -786,6 +785,7 @@ function chatSync(){
 }
 function clearChat(){convo=[];LS.set('px_convo',convo);chatSync()}
 function newChat(){convo=[];LS.set('px_convo',convo);chatSync();document.getElementById('chatIn')?.focus()}
+function newTarget(){newChat();const f=document.getElementById('actForm');if(f)f.style.display='block';document.getElementById('actName')?.focus()}
 
 function pickContext(q){
   const qs=(q||'').toLowerCase();
