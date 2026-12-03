@@ -94,8 +94,8 @@ label{display:block;font-size:11px;color:var(--dim);margin:10px 0 5px;letter-spa
   box-shadow:0 0 30px rgba(62,242,179,.22),inset 0 0 22px rgba(62,242,179,.08);text-shadow:0 0 18px rgba(62,242,179,.5)}
 #boot .s1,#boot .s2{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:0 28px}
 #boot .s1{align-items:center;text-align:center;animation:s1out 1.25s ease forwards}
-#boot .s2{opacity:0;animation:s2in 2.55s ease 1.25s forwards}
-#boot .pname{position:absolute;left:50%;top:38%;transform:translate(-50%,72px);margin:0;letter-spacing:.5em;font-size:12px;color:var(--dim);text-indent:.5em}
+#boot .s2{justify-content:flex-start;padding-top:34vh;opacity:0;animation:s2in 2.55s ease 1.25s forwards}
+#boot .pname{position:absolute;left:50%;top:38%;transform:translate(-50%,86px);margin:0;letter-spacing:.62em;font-size:10.5px;color:var(--dim2);text-indent:.62em;font-weight:300}
 @keyframes s1out{0%{opacity:0}18%{opacity:1}78%{opacity:1}100%{opacity:0}}
 @keyframes s2in{0%{opacity:0;transform:translateY(8px)}14%{opacity:1;transform:none}100%{opacity:1}}
 #boot h1{font-size:27px;letter-spacing:.34em;margin:0 0 4px;color:var(--acc)}
@@ -104,7 +104,7 @@ label{display:block;font-size:11px;color:var(--dim);margin:10px 0 5px;letter-spa
 #boot .line b{color:var(--dim2)}
 #boot .line.ok b{color:var(--acc)}
 #boot .foot{margin-top:18px;color:var(--dim2);font-size:10.5px;letter-spacing:.14em;opacity:0;transition:.4s}
-.radar{position:absolute;right:10px;top:14%;width:238px;height:238px;border-radius:50%;border:1px solid #10333f;opacity:.5}
+.radar{position:absolute;right:8px;top:5%;width:208px;height:208px;border-radius:50%;border:1px solid #10333f;opacity:.5}
 .radar:before,.radar:after{content:"";position:absolute;inset:0;border-radius:50%;border:1px solid #0d2733}
 .radar:after{inset:34%}
 .sweep{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,rgba(62,242,179,.3),transparent 26%);animation:sp 3.4s linear infinite}
@@ -170,7 +170,7 @@ pre{white-space:pre-wrap;background:#060d11;border:1px solid var(--line);border-
   <div class="pages" id="pages">
 
     <!-- 总览 -->
-    <section class="page" id="p-ov">
+    <section class="page on" id="p-ov">
       <h2>总览</h2>
       <div class="sub">外挂 · 卡密逆向 · 免杀 · 远控/C2 · 钓鱼</div>
 
@@ -330,8 +330,8 @@ pre{white-space:pre-wrap;background:#060d11;border:1px solid var(--line);border-
   </div>
 
   <nav class="tabs" id="tabs">
-    <button data-t="ov" onclick="go('ov',this)"><svg viewBox="0 0 24 24"><path d="M4 12h6M14 12h6M12 4v6M12 14v6"/></svg>总览</button>
-    <button class="on" data-t="act" onclick="go('act',this)"><svg viewBox="0 0 24 24"><path d="M5 19L19 5M19 5h-6M19 5v6"/></svg>对话</button>
+    <button class="on" data-t="ov" onclick="go('ov',this)"><svg viewBox="0 0 24 24"><path d="M4 12h6M14 12h6M12 4v6M12 14v6"/></svg>总览</button>
+    <button data-t="act" onclick="go('act',this)"><svg viewBox="0 0 24 24"><path d="M5 19L19 5M19 5h-6M19 5v6"/></svg>对话</button>
     <button data-t="ammo" onclick="go('ammo',this)"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>弹药库</button>
     <button data-t="sk" onclick="go('sk',this)"><svg viewBox="0 0 24 24"><path d="M6 4h9l3 3v13H6z"/><path d="M9 9h6M9 13h6"/></svg>技能</button>
     <button data-t="res" onclick="go('res',this)"><svg viewBox="0 0 24 24"><path d="M12 4l2.5 5 5.5.8-4 3.9 1 5.5-5-2.7-5 2.7 1-5.5-4-3.9 5.5-.8z"/></svg>战果</button>
@@ -757,6 +757,7 @@ function chatSync(){
   box.lastChild.scrollIntoView({block:'end'});
 }
 function clearChat(){convo=[];LS.set('px_convo',convo);chatSync()}
+function newChat(){convo=[];LS.set('px_convo',convo);chatSync();document.getElementById('chatIn')?.focus()}
 
 function pickContext(q){
   const qs=(q||'').toLowerCase();
