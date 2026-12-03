@@ -250,6 +250,7 @@ pre{white-space:pre-wrap;background:#060d11;border:1px solid var(--line);border-
     <!-- 对话：会话列表 -->
     <section class="page" id="p-act">
       <div class="head"><b>对话</b><span id="actCount">0</span><div class="sp"></div>
+        <button class="btn sm ghost" onclick="clearAllConvos()">清空</button>
         <button class="btn sm" onclick="newConvo()">＋ 新建</button>
       </div>
       <div class="sub">点开一条进入聊天</div>
@@ -846,6 +847,17 @@ function newConvo(){
   if (empty) { curId = empty.id; saveConvos(); renderConvos(); openConvo(empty.id); return; }
   const c = {id:'c'+Date.now(), title:'新对话', at:Date.now(), msgs:[]};
   convos.push(c); curId = c.id; saveConvos(); renderConvos(); openConvo(c.id);
+}
+let clearArm=false, clearT=null;
+function clearAllConvos(){
+  if(!convos.length) return toast("已经是空的");
+  if(!clearArm){
+    clearArm=true; toast("再点一次清空 " + convos.length + " 条");
+    clearTimeout(clearT); clearT=setTimeout(()=>{clearArm=false},3000);
+    return;
+  }
+  clearArm=false; convos=[]; curId=null; saveConvos(); renderConvos();
+  go("act", tabBtn("act")); toast("已清空");
 }
 function delConvo(id, ev){
   if (ev) ev.stopPropagation();
