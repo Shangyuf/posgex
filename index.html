@@ -152,6 +152,10 @@ pre{white-space:pre-wrap;background:#060d11;border:1px solid var(--line);border-
 .convo h3{margin:0 0 3px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .convo p{margin:0;color:var(--dim2);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .convo .time{color:var(--dim2);font-size:10.5px;flex:none}
+.toast{position:fixed;left:50%;bottom:calc(70px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(10px);
+  background:#0c171c;border:1px solid #1d333d;color:var(--fg);border-radius:12px;padding:10px 14px;font-size:12px;
+  max-width:80vw;text-align:center;opacity:0;transition:.18s;z-index:80;pointer-events:none;white-space:pre-wrap}
+.toast.on{opacity:1;transform:translateX(-50%)}
 </style>
 </head>
 <body>
@@ -214,6 +218,17 @@ pre{white-space:pre-wrap;background:#060d11;border:1px solid var(--line);border-
         <div class="ico"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg></div>
         <div style="flex:1"><h3>军械库</h3><p>手法 + 前置 + 命中记账</p></div>
         <span class="tag" id="miniAmmo">0</span>
+      </div>
+      <div class="card" id="ipaCard">
+        <h3>仅 ipa 版可用</h3>
+        <p>网页版只作预览，按钮先摆位</p>
+        <div class="row" style="margin-top:10px">
+          <button class="btn sm ghost" onclick="iosOnly('终端')">终端</button>
+          <button class="btn sm ghost" onclick="iosOnly('产物目录')">产物目录</button>
+          <button class="btn sm ghost" onclick="iosOnly('编译推送')">编译推送</button>
+          <button class="btn sm ghost" onclick="iosOnly('签名安装')">签名安装</button>
+          <button class="btn sm ghost" onclick="iosOnly('权限设置')">权限</button>
+        </div>
       </div>
       <div class="card round" onclick="go('api',tabBtn('api'))">
         <div class="ico"><svg viewBox="0 0 24 24"><path d="M9 8V6a3 3 0 016 0v2M7 8h10v10H7z"/></svg></div>
@@ -765,6 +780,16 @@ function fpHint(btn){
 function showPrompt(){const b=document.getElementById('promptBox');b.textContent=PROMPT;b.style.display=b.style.display==='none'?'block':'none'}
 function resetPrompt(){document.getElementById('promptBox').textContent=PROMPT}
 
+
+/* ================= 提示 ================= */
+let toastT=null;
+function toast(msg){
+  let el=document.getElementById('toast');
+  if(!el){el=document.createElement('div');el.id='toast';el.className='toast';document.body.appendChild(el)}
+  el.textContent=msg;el.classList.add("on");
+  clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove("on"),1900);
+}
+function iosOnly(name){toast(name+" · 仅 ipa 版可用")}
 
 /* ================= 会话 ================= */
 let convos = LS.get('px_convos', []);
