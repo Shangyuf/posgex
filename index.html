@@ -195,7 +195,7 @@ pre{white-space:pre-wrap;background:#060d11;border:1px solid var(--line);border-
     <div class="dot"></div>
     <div class="logo">POSGEX</div>
     <div class="sp"></div>
-    <div class="chip" id="ver" style="margin-right:6px">v2.1</div>
+    <div class="chip" id="ver" style="margin-right:6px">v2.2</div>
     <div class="chip" id="modelChip">未接入模型</div>
   </div>
 
@@ -1298,6 +1298,15 @@ window.IMGDB = (function(){
     });
   }
   return { put: put, get: get, del: del };
+})();
+</script>
+<script>
+(function(){
+  var S = [{"g":"外挂","n":"iOS 脱壳与 dump","d":"砸壳、导出 Mach-O、拿解密后的二进制","b":"# iOS 脱壳\n\n## 触发\nApp Store 包 cryptid=1，静态改不了。\n\n## 步骤\n1. 读 LC_ENCRYPTION_INFO_64，确认 cryptid\n2. 越狱机上 frida-ios-dump / bagbak 拉内存镜像\n3. 修 cryptid=0，重建 Mach-O 头\n4. 校验：段表完整、__TEXT 可读、IDA 能正常解析\n\n## 判定\ndump 后 cryptid=0 且文件可被正常反汇编。"},{"g":"外挂","n":"IL2CPP 字段与实例","d":"由类拿实例、由字段拿偏移","b":"# IL2CPP 结构\n\n## 字段偏移\n1. typeDefinitions[i].fieldStart + field_count\n2. fieldOffsets[typeIndex] + 4*fieldIndexInType\n3. 读出来是相对对象指针的偏移，不是绝对地址\n\n## 实例枚举\n- FindObjectsOfType(Type) 走 il2cpp_runtime_invoke\n- 或从静态单例（Camera.main / GameManager）顺引用走\n\n## 判定\n对象首字段是 klass 指针，字段值域合理。"},{"g":"外挂","n":"inline patch 与代码洞","d":"不改体积的跳转与 trampoline","b":"# inline patch\n\n## 规则\n1. 优先原地等长改（mov / ret / nop）\n2. 要插逻辑就找 __text 尾部 code cave 或 padding\n3. 跳转 b/bl，目标 4 字节对齐\n4. 把覆盖的原指令搬进 trampoline 再跳回\n\n## 判定\n函数能正常返回，栈指针进出平衡。"},{"g":"外挂","n":"hook 选型（iOS）","d":"fishhook / Dobby / inline hook 取舍","b":"# hook 选型\n\n## 场景\n- 只换导入符号地址：fishhook 改 __la_symbol_ptr\n- 换 C 函数体：Dobby / SubstrateHookFunction\n- ObjC 方法：method_setImplementation\n\n## 注意\narm64e 上函数指针要 ptrauth 签名；\ninline hook 要 mprotect 改页权限并清指令缓存。\n\n## 判定\nhook 后 trampoline 可调原函数，无崩溃。"},{"g":"外挂","n":"overlay 绘制层","d":"自建 UIWindow 叠在游戏上","b":"# overlay\n\n## 结构\n1. 独立 UIWindow，windowLevel 高于游戏\n2. 根视图 userInteractionEnabled=false，不挡触摸\n3. CADisplayLink 每帧取数据、只更新 layer.frame\n\n## 要点\n视图复用，不每帧重建；只改 frame 不重建 layer。\n\n## 判定\n框跟随平滑、不掉帧、点击不误触。"},{"g":"外挂","n":"自瞄数学","d":"世界坐标转角度、平滑与预测","b":"# 自瞄\n\n## 角度\ndx,dy,dz = 目标 - 相机\nyaw = atan2(dx,dz)\npitch = -asin(dy/len)\n\n## 平滑\n1. 按角度差比例插值，帧间限幅\n2. 死区 0.4° 防抖\n3. FOV 外不锁\n\n## 预测\n用最后两帧位移估速，按弹速与距离补提前量。\n\n## 判定\n准星跟手、不抖、不过冲。"},{"g":"外挂","n":"反调试与检测对抗","d":"ptrace / TracerPid / 镜像列表","b":"# 检测对抗\n\n## 常见检测\n1. ptrace(PT_DENY_ATTACH)\n2. sysctl KERN_PROC 取 P_TRACED\n3. _dyld_image_count 扫可疑 image\n4. objc_getClassList 扫类名\n\n## 对策\n- 被跟踪就静默降级，不闪退\n- hook _dyld_get_image_name 返回系统路径\n- 类名随机化、字符串加密\n\n## 判定\n挂调试器不崩、image 列表看不到自己。"},{"g":"卡密","n":"网络验证抓包","d":"定位验签请求、重放与改包","b":"# 验证抓包\n\n## 步骤\n1. 中间人（Charles / mitmproxy）+ 装证书\n2. 定位激活请求：URL、参数、签名头\n3. 重放看幂等；改设备号看是否绑定\n\n## 注意\n开了 SSL Pinning 先过 pinning（frida 脚本或改二进制）。\n\n## 判定\n能复现请求并观察服务端判定字段。"},{"g":"卡密","n":"签名伪造","d":"还原签名算法并本地生成","b":"# 签名伪造\n\n## 步骤\n1. 定位签名函数（HMAC / hash / 拼接）\n2. 确认 key 与盐来源（内嵌常量、设备号、时间）\n3. 本地实现同算法，比对样本一致\n4. 生成自定义请求\n\n## 判定\n本地签名被服务端接受。"},{"g":"卡密","n":"设备绑定绕过","d":"设备号取值点定位与固定","b":"# 设备绑定\n\n## 定位\n- identifierForVendor / advertisingIdentifier 调用点\n- Keychain 里的设备条目\n\n## 处理\n1. hook 返回值固定成常量\n2. 或改存储里的设备串\n3. 冷启动生效（多数启动只读一次）\n\n## 判定\n换机后仍识别为同一设备。"},{"g":"卡密","n":"离线授权破解","d":"本地校验定位与恒真补丁","b":"# 离线授权\n\n## 步骤\n1. 找入口：读 license 文件、字符串比较点\n2. 顺数据流到判定分支，确认返回值语义\n3. 打恒真（cset→mov w0,#1）或直接 ret\n\n## 判定\n无授权文件可进功能页，日志无校验失败。"},{"g":"卡密","n":"时间校验对抗","d":"试用到期与时间回拨","b":"# 时间校验\n\n## 手法\n1. 定位 now()/Date 调用与到期比较\n2. 比较结果恒真，或基准时间写死\n3. 注意单调时钟与墙钟混用\n\n## 判定\n改系统时间不掉授权。"},{"g":"卡密","n":"授权状态机","d":"画出全部状态与迁移条件","b":"# 状态机\n\n## 做法\n1. 列出 未激活 / 试用 / 已激活 / 过期 / 封禁\n2. 标出每条迁移的判定字段与入口函数\n3. 找最短迁移路径（多为直接跳已激活）\n\n## 判定\n任意状态一步进已激活。"}];
+  var A = [{"c":"gp-12","n":"cryptid 检查","pre":"App Store 包","p":"LC_ENCRYPTION_INFO_64.cryptid == 1 → 需 dump","t":["外挂"],"h":0},{"c":"gp-13","n":"FindObjectsOfType 取实例","pre":"il2cpp 反射可用","p":"il2cpp_class_get_method_from_name(Object,\"FindObjectsOfType\",1)","t":["外挂"],"h":0},{"c":"gp-14","n":"字段偏移换算","pre":"metadata 已解","p":"off = fieldOffsets[type] + 4*idx","t":["外挂"],"h":0},{"c":"gp-15","n":"code cave 找法","pre":"__text 尾部有 padding","p":"搜连续 0x00/0x1F 200 字节以上","t":["外挂"],"h":0},{"c":"gp-16","n":"ptrauth 签名","pre":"arm64e 函数指针","p":"PACIA/PACIZA 配对使用","t":["外挂"],"h":0},{"c":"gp-17","n":"ptrace 反调试识别","pre":"目标启动即退出","p":"sysctl KERN_PROC → kp_proc.p_flag & P_TRACED","t":["外挂"],"h":0},{"c":"lic-04","n":"激活请求定位","pre":"有网络验证","p":"抓 /activate 类请求，看 sign 字段","t":["卡密"],"h":0},{"c":"lic-05","n":"HMAC 还原","pre":"密钥内嵌","p":"key 在 __cstring 或拼接常量里","t":["卡密"],"h":0},{"c":"lic-06","n":"机器码固定","pre":"设备绑定","p":"hook identifierForVendor 返回固定 UUID","t":["卡密"],"h":0},{"c":"lic-07","n":"到期比较恒真","pre":"本地时间校验","p":"cmp + b.le → nop 或 mov w0,#1","t":["卡密"],"h":0}];
+  if (typeof SKILLS !== "undefined") { SKILLS = SKILLS.concat(S); }
+  if (typeof AMMO !== "undefined") { AMMO = AMMO.concat(A); }
+  try { renderSkills(); renderCats(); renderAmmo(); render(); } catch(e) {}
 })();
 </script>
 </body>
