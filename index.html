@@ -189,7 +189,7 @@ pre{white-space:pre-wrap;background:#060d11;border:1px solid var(--line);border-
     <div class="dot"></div>
     <div class="logo">POSGEX</div>
     <div class="sp"></div>
-    <div class="chip" id="ver" style="margin-right:6px">v1.8</div>
+    <div class="chip" id="ver" style="margin-right:6px">v1.9</div>
     <div class="chip" id="modelChip">未接入模型</div>
   </div>
 
@@ -203,7 +203,7 @@ pre{white-space:pre-wrap;background:#060d11;border:1px solid var(--line);border-
       <div class="grid">
         <div class="stat"><b id="nAmmo">0</b><span>弹药</span><div class="bar"><i style="width:100%"></i></div></div>
         <div class="stat"><b id="nSkill">0</b><span>技能</span><div class="bar"><i style="width:88%"></i></div></div>
-        <div class="stat warn"><b id="nAct">0</b><span>目标</span><div class="bar"><i style="width:10%"></i></div></div>
+        <div class="stat warn"><b id="nAct">0</b><span>对话</span><div class="bar"><i style="width:10%"></i></div></div>
         <div class="stat bad"><b id="nRes">0</b><span>战果</span><div class="bar"><i style="width:6%"></i></div></div>
       </div>
 
@@ -220,8 +220,6 @@ pre{white-space:pre-wrap;background:#060d11;border:1px solid var(--line);border-
         <p class="note">尚无战果。对话里每验证一条，会写回这里。</p>
       </div>
 
-      <div class="head"><b>最近目标</b><span>按创建倒序</span></div>
-      <div id="actMini"><div class="empty">还没有目标<br>去「对话」开一条</div></div>
 
       <div class="card round" onclick="go('ammo',tabBtn('ammo'))">
         <div class="ico"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg></div>
@@ -254,20 +252,6 @@ pre{white-space:pre-wrap;background:#060d11;border:1px solid var(--line);border-
         <button class="btn sm" onclick="newConvo()">＋ 新建</button>
       </div>
       <div class="sub">点开一条进入聊天</div>
-      <div class="card" id="actForm" style="display:none">
-        <div class="head"><b style="font-size:12.5px">新目标</b><div class="sp"></div>
-          <button class="btn sm ghost" onclick="hideActForm()">×</button></div>
-        <input id="actName" placeholder="目标 / 代号">
-        <div class="row" style="margin-top:8px">
-          <select id="actDir" style="flex:1">
-            <option>外挂</option><option>卡密逆向</option><option>免杀</option>
-            <option>远控/C2</option><option>钓鱼</option>
-          </select>
-          <button class="btn sm" onclick="addAct()">创建</button>
-        </div>
-        <textarea id="actNote" rows="2" placeholder="备注（可空）" style="margin-top:8px"></textarea>
-      </div>
-      <div id="actList"></div>
       <div id="convoList"></div>
     </section>
 
@@ -664,7 +648,7 @@ function tog(el){el.classList.toggle('on')}
 function render(){
   document.getElementById('nAmmo').textContent=AMMO.length;
   document.getElementById('nSkill').textContent=SKILLS.length;
-  document.getElementById('nAct').textContent=acts.length;
+  document.getElementById('nAct').textContent=convos.length;
   document.getElementById('nRes').textContent=ress.length;
   document.getElementById('miniAmmo').textContent=AMMO.length;
   document.getElementById('miniProf').textContent=profs.length;
@@ -700,15 +684,7 @@ function renderActs(){
     box.appendChild(d);
   });
   }
-  const mini=document.getElementById('actMini');
-  if(mini){
-    mini.innerHTML=acts.length?'':'<div class="empty">还没有目标<br>去「对话」开一条</div>';
-    acts.slice(0,3).forEach(a=>{
-      const d=document.createElement('div');d.className='card';
-      d.innerHTML=`<h3>${esc(a.n)}</h3><div class="meta"><span class="tag">${esc(a.d)}</span></div>`;
-      mini.appendChild(d);
-    });
-  }
+  void 0;
 }
 
 /* ================= 弹药 ================= */
@@ -920,7 +896,6 @@ function newConvo(){
   if (empty) { curId = empty.id; saveConvos(); renderConvos(); openConvo(empty.id); return; }
   const c = {id:'c'+Date.now(), title:'新对话', at:Date.now(), msgs:[]};
   convos.push(c); curId = c.id; saveConvos(); renderConvos(); openConvo(c.id);
-  const fm=document.getElementById('actForm'); if(fm) fm.style.display='block';
 }
 let clearArm=false, clearT=null;
 function clearAllConvos(){
