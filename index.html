@@ -1219,6 +1219,8 @@ function toMultimodal(msgs, keep){
   });
 }
 
+function hostOf(u){ try { return new URL(u).host; } catch(e) { return "接口"; } }
+
 async function sendMsg(){
   const c = curConvo(); if (!c) return;
   const ta = document.getElementById('chatIn');
@@ -1263,15 +1265,34 @@ async function sendMsg(){
   const box = document.getElementById('msgList');
   const bubble = document.createElement('div');
   bubble.className = 'msg a';
-  const think = document.createElement("div");
-  think.style.cssText = "color:#7f9aa6;font-size:11px";
+  const steps = [];
+  const trace = document.createElement("div");
+  trace.style.cssText = "font-size:11px;color:#7f9aa6;border-left:2px solid #1d333d;padding-left:8px;margin-bottom:6px";
+  const head_ = document.createElement("div");
+  head_.style.cssText = "color:#8aa6b2;cursor:pointer";
+  const list_ = document.createElement("div");
+  list_.style.cssText = "margin-top:4px;display:flex;flex-direction:column;gap:3px"
+  trace.appendChild(head_); trace.appendChild(list_);
   const t0 = Date.now();
+  const seeds = ["模型在冥想", "正在梳理步骤", "权衡方案", "组织语言"];
+  let si = 0;
+  function step(label, detail){
+    const ms = ((Date.now() - t0) / 1000).toFixed(0);
+    const row = document.createElement("div");
+    row.textContent = label + (detail ? " · " + detail : "") + "  " + ms + "s";
+    list_.appendChild(row);
+    steps.push(label);
+    head_.textContent = steps.length + " 步 · " + ms + "s ›";
+  }
   const tick = setInterval(function(){
-    think.textContent = "思考中 · " + Math.round((Date.now()-t0)/1000) + "s";
-  }, 500);
-  think.textContent = "思考中 · 0s";
+    const ms = ((Date.now() - t0) / 1000).toFixed(0);
+    head_.textContent = (steps.length + 1) + " 步 · " + ms + "s · " + seeds[si++ % seeds.length] + "…";
+  }, 900);
+  head_.onclick = function(){ list_.style.display = list_.style.display === "none" ? "flex" : "none"; };
+  step("思考", "");
+  head_.textContent = "思考中…";
   const body_ = document.createElement("div");
-  bubble.appendChild(think);
+  bubble.appendChild(trace);
   bubble.appendChild(body_);
   box.appendChild(bubble);
   let out = '';
@@ -1303,15 +1324,18 @@ async function sendMsg(){
           const d = p.proto === 'Anthropic Messages'
             ? (j.type === 'content_block_delta' ? (j.delta?.text || '') : '')
             : (j.choices?.[0]?.delta?.content || '');
-          if (d) { if (think.parentNode) { clearInterval(tick); think.remove(); } out += d; body_.textContent = out; bubble.scrollIntoView({block:'end'}); }
+          if (d) { if (!out) { clearInterval(tick); step('生成', '首字'); list_.style.display = 'none'; } out += d; body_.textContent = out; bubble.scrollIntoView({block:'end'}); }
         } catch(e) {}
       }
     }
-    clearInterval(tick); if (think.parentNode) think.remove();
+    clearInterval(tick); step('完成', out.length + ' 字');
+    head_.textContent = ((Date.now()-t0)/1000).toFixed(0) + 's · ' + steps.length + ' 步 ›';
+    list_.style.display = 'none';
     c.msgs.push({role:'assistant', content: out || '(空响应)'});
     saveConvos(); renderMsgs(); renderConvos();
   } catch(e) {
-    clearInterval(tick); if (think.parentNode) think.remove();
+    clearInterval(tick); step('失败', e.message.slice(0, 40));
+    list_.style.display = 'flex';
     body_.textContent = '调用失败：' + e.message + '\n（多为 CORS 或 Key 无效，可换支持 CORS 的中转）';
   }
 }
@@ -1444,7 +1468,6 @@ function zipEntries(buf){
       rd.readAsDataURL(file);
     } else {
       rd.onload=function(){
-        var u8=new Uint8Array(rd.result);
         var u8=new Uint8Array(rd.result);
         var probe=u8.subarray(0, Math.min(4096, u8.length));
         var nul=0;
