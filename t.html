@@ -225,7 +225,13 @@ window.addEventListener("unhandledrejection", function(e){
 (function(){
   var MH = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.native;
   window.N = { available: !!MH };
-  if (!MH) return;
+  if (!MH) {
+    window.N.call = function(a){ return Promise.resolve({ ok:false, error:"无原生桥" }); };
+    window.N.fetch = function(){ return Promise.resolve({ ok:false, status:0, _text:"" }); };
+    window.N.files = { list:function(){return Promise.resolve({items:[]})}, write:function(){return Promise.resolve({ok:false})}, read:function(){return Promise.resolve({text:""})}, del:function(){return Promise.resolve({ok:false})} };
+    window.N.notify = function(){ return Promise.resolve(); };
+    return;
+  }
   var seq = 0, waiting = {};
   window.__nlog = [];
   function nlog(s){ try { window.__nlog.push(new Date().toISOString().slice(11,19) + " " + s); if (window.__nlog.length > 40) window.__nlog.shift(); } catch(e){} }
