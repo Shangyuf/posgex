@@ -1066,7 +1066,7 @@ function buildContext(msgs){
       c = c.replace(/data:image\/[a-z]+;base64,[A-Za-z0-9+/=]+/g, '[图片已折叠]')
            .replace(/【视频】[^\n]*🎞[A-Za-z0-9]+/g, '【视频（已折叠）】');
     }
-    if (c.length > 8000 && !/data:image/.test(c)) c = c.slice(0, 8000) + "\n…（截断）";
+    if (c.length > 8000 && !/data:image|【文件】/.test(c)) c = c.slice(0, 8000) + "\n…（截断）";
     return { role: m.role, content: c };
   });
   while (out.length && out[0].role !== 'user') out.shift();
@@ -1236,7 +1236,7 @@ async function sendMsg(){
     }
   }
   c.msgs.push({role:"user", content:full});
-  if (typeof clearAttach === "function") clearAttach();
+  if (typeof window.clearAttach === "function") window.clearAttach();
   if (c.msgs.length === 1) c.title = text.slice(0,16);
   c.at = Date.now(); saveConvos(); renderMsgs(); renderConvos();
 
@@ -1335,7 +1335,10 @@ try{ renderActs();renderRes();renderCats();renderAmmo();renderSkills();renderPro
     var el = kind==="image" ? $("fileImg") : kind==="video" ? $("fileVid") : $("fileAny");
     el.value=""; el.click();
   }
-  function clearAttach(){
+  window.clearAttach = function(){
+    clearAttachInner();
+  };
+  function clearAttachInner(){
     var ta=$("chatIn");
     if(ta && lastAppend){
       var i=ta.value.lastIndexOf(lastAppend);
@@ -1383,6 +1386,30 @@ try{ renderActs();renderRes();renderCats();renderAmmo();renderSkills();renderPro
       setTimeout(function(){ if(!v.videoWidth) res(""); }, 2500);
     });
   }
+function zipEntries(buf){
+  var dv = new DataView(buf);
+  var out = [];
+  var eocd = -1;
+  for (var i = buf.byteLength - 22; i >= 0 && i > buf.byteLength - 66000; i--) {
+    if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  }
+  if (eocd < 0) return out;
+  var count = dv.getUint16(eocd + 10, true);
+  var off = dv.getUint32(eocd + 16, true);
+  var dec = new TextDecoder("utf-8", { fatal: false });
+  for (var n = 0; n < count && off + 46 < buf.byteLength; n++) {
+    if (dv.getUint32(off, true) !== 0x02014b50) break;
+    var raw = dv.getUint32(off + 24, true);
+    var nameLen = dv.getUint16(off + 28, true);
+    var extraLen = dv.getUint16(off + 30, true);
+    var cmtLen = dv.getUint16(off + 32, true);
+    var name = dec.decode(new Uint8Array(buf, off + 46, nameLen));
+    out.push(name + "  (" + raw + "B)");
+    off += 46 + nameLen + extraLen + cmtLen;
+  }
+  return out;
+}
+
   function handle(file, kind){
     if(!file) return;
     if(file.size > 60*1024*1024){ if(window.toast) toast("超过 60MB"); return; }
@@ -1421,7 +1448,18 @@ try{ renderActs();renderRes();renderCats();renderAmmo();renderSkills();renderPro
         var isText=/\.(txt|md|json|js|ts|py|sh|log|c|cpp|h|m|mm|swift|kt|java|yml|yaml|xml|plist|html|css|csv)$/i.test(file.name);
         var body="";
         if(isText){ body=new TextDecoder("utf-8",{fatal:false}).decode(u8).slice(0,20000); }
-        var tail = isText ? ("\n~~~\n"+body+"\n~~~") : "\n（二进制，未展开）";
+        var tail = "";
+        var isZip = /\.(apk|ipa|zip|jar|aab)$/i.test(file.name);
+        if (isText) {
+          tail = "\n~~~\n" + body + "\n~~~";
+        } else if (isZip) {
+          var list = zipEntries(rd.result);
+          tail = "\n（压缩包，共 " + list.length + " 个条目）\n" + list.slice(0, 300).join("\n");
+        } else if (u8.length <= 1024 * 1024) {
+          tail = "\n（二进制，base64）\n" + btoa(Array.from(u8, function(b){return String.fromCharCode(b);}).join(""));
+        } else {
+          tail = "\n（二进制，超过 1MB 未展开）";
+        }
         appendToInput("【文件】"+file.name+"（"+sz+"）"+tail);
         chip("文件 · "+file.name+" · "+sz);
       };
