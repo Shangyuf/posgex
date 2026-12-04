@@ -1059,8 +1059,8 @@ function buildContext(msgs){
   }
   var out = arr.map(function(m, idx){
     var c = m.content || "";
-    if ((/【图片】|【视频】/.test(c)) && keep.indexOf(idx) < 0) {
-      c = c.replace(/【图片】[^\n]*🖼[A-Za-z0-9]+/g, '【图片（已折叠）】')
+    if ((/【图片】|【视频】|data:image/.test(c)) && keep.indexOf(idx) < 0) {
+      c = c.replace(/data:image\/[a-z]+;base64,[A-Za-z0-9+/=]+/g, '[图片已折叠]')
            .replace(/【视频】[^\n]*🎞[A-Za-z0-9]+/g, '【视频（已折叠）】');
     }
     if (c.length > 8000) c = c.slice(0, 8000) + "\n…（截断）";
@@ -1214,6 +1214,7 @@ async function sendMsg(){
     }
   }
   c.msgs.push({role:"user", content:full});
+  if (typeof clearAttach === "function") clearAttach();
   if (c.msgs.length === 1) c.title = text.slice(0,16);
   c.at = Date.now(); saveConvos(); renderMsgs(); renderConvos();
 
@@ -1221,6 +1222,7 @@ async function sendMsg(){
   const shifted = topicShift(prevUser, text);
   const history = c.msgs.slice(0, -1);
   const ctx = buildContext(shifted ? history.slice(-4) : history);
+  ctx.push({ role: 'user', content: full });
   if (shifted) toast('检测到换话题，本轮回溯已收窄');
   const sys = PROMPT + pickContext(text);
   const body = p.proto === 'Anthropic Messages'
