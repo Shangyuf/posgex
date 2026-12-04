@@ -756,12 +756,14 @@ let bi=0;
   const box=document.getElementById('bootlines');
   const step=()=>{
     if(bi>=LINES.length){
-      document.querySelector('#boot .foot').style.opacity=1;
+      const foot = document.querySelector('#boot .foot');
+      if (foot) foot.style.opacity = 1;
       return;
     }
     const [a,c]=LINES[bi],el=document.createElement('div');
     el.className='line ok';el.innerHTML=`<span>${a}</span><b>${c}</b>`;
-    box.appendChild(el);requestAnimationFrame(()=>{el.style.transition='.2s';el.style.opacity=1});
+    if (box) box.appendChild(el);
+    requestAnimationFrame(()=>{el.style.transition='.2s';el.style.opacity=1});
     bi++;setTimeout(step,190);
   };
   setTimeout(step,1320);
