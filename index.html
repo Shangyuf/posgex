@@ -186,7 +186,7 @@ pre{white-space:pre-wrap;background:#060d11;border:1px solid var(--line);border-
     <h1>POSGEX</h1>
     <div class="cap">五路作战台 · 无服务端 · 全本地</div>
     <div id="bootlines"></div>
-    <div class="foot">v0.3 · 面板预览</div>
+    
   </div>
 </div>
 
@@ -195,7 +195,7 @@ pre{white-space:pre-wrap;background:#060d11;border:1px solid var(--line);border-
     <div class="dot"></div>
     <div class="logo">POSGEX</div>
     <div class="sp"></div>
-    <div class="chip" id="ver" style="margin-right:6px">v2.8</div>
+    <div class="chip" id="ver" style="margin-right:6px">v2.9</div>
     <div class="chip" id="modelChip">未接入模型</div>
   </div>
 
@@ -238,7 +238,7 @@ pre{white-space:pre-wrap;background:#060d11;border:1px solid var(--line);border-
         <div class="row" style="margin-top:10px">
           <button class="btn sm ghost" onclick="go('bench',tabBtn('bench'))">终端</button>
           <button class="btn sm ghost" onclick="go('bench',tabBtn('bench'))">产物目录</button>
-          <button class="btn sm ghost" onclick="iosOnly('权限设置')">权限</button>
+          <button class="btn sm ghost" onclick="go('api',tabBtn('api'))">权限</button>
         </div>
       </div>
       <div class="card round" onclick="go('api',tabBtn('api'))">
@@ -890,7 +890,6 @@ function toast(msg){
   el.textContent=msg;el.classList.add("on");
   clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove("on"),1900);
 }
-function iosOnly(name){toast(name+" · 仅 ipa 版可用")}
 
 /* ================= 会话 ================= */
 let convos = LS.get('px_convos', []);
