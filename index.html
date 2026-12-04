@@ -1412,7 +1412,7 @@ function zipEntries(buf){
 
   function handle(file, kind){
     if(!file) return;
-    if(file.size > 60*1024*1024){ if(window.toast) toast("超过 60MB"); return; }
+    if(file.size > 120*1024*1024){ if(window.toast) toast("超过 120MB"); return; }
     var sz=(file.size/1024).toFixed(0)+"KB";
     if(kind==="video"){
       frameOfVideo(file).then(function(cover){
@@ -1445,20 +1445,26 @@ function zipEntries(buf){
     } else {
       rd.onload=function(){
         var u8=new Uint8Array(rd.result);
-        var isText=/\.(txt|md|json|js|ts|py|sh|log|c|cpp|h|m|mm|swift|kt|java|yml|yaml|xml|plist|html|css|csv)$/i.test(file.name);
-        var body="";
-        if(isText){ body=new TextDecoder("utf-8",{fatal:false}).decode(u8).slice(0,20000); }
-        var tail = "";
-        var isZip = /\.(apk|ipa|zip|jar|aab)$/i.test(file.name);
-        if (isText) {
-          tail = "\n~~~\n" + body + "\n~~~";
-        } else if (isZip) {
-          var list = zipEntries(rd.result);
-          tail = "\n（压缩包，共 " + list.length + " 个条目）\n" + list.slice(0, 300).join("\n");
-        } else if (u8.length <= 1024 * 1024) {
-          tail = "\n（二进制，base64）\n" + btoa(Array.from(u8, function(b){return String.fromCharCode(b);}).join(""));
+        var u8=new Uint8Array(rd.result);
+        var probe=u8.subarray(0, Math.min(4096, u8.length));
+        var nul=0;
+        for (var i=0;i<probe.length;i++) if(probe[i]===0) nul++;
+        var looksText = probe.length>0 && (nul/probe.length) < 0.03;
+        var isZip=/\.(apk|ipa|zip|jar|aab|deb|gz|tar)$/i.test(file.name);
+        var tail="";
+        if(looksText){
+          var body=new TextDecoder("utf-8",{fatal:false}).decode(u8);
+          if(body.length>500000) body=body.slice(0,500000)+"\n…（超 50 万字符，已截断）";
+          tail="\n~~~\n"+body+"\n~~~";
+        } else if(isZip){
+          var list=zipEntries(rd.result);
+          tail="\n（压缩包，共 "+list.length+" 个条目）\n"+list.slice(0,300).join("\n");
+        } else if(u8.length <= 2*1024*1024){
+          var s64="";
+          for(var o=0;o<u8.length;o+=8192){ s64+=btoa(String.fromCharCode.apply(null, u8.subarray(o,o+8192))); }
+          tail="\n（二进制 "+ (file.name.split(".").pop()||"bin") +"，base64 全文）\n"+s64;
         } else {
-          tail = "\n（二进制，超过 1MB 未展开）";
+          tail="\n（二进制，超过 2MB 未展开，只给元数据）";
         }
         appendToInput("【文件】"+file.name+"（"+sz+"）"+tail);
         chip("文件 · "+file.name+" · "+sz);
