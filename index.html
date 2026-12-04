@@ -195,7 +195,7 @@ pre{white-space:pre-wrap;background:#060d11;border:1px solid var(--line);border-
     <div class="dot"></div>
     <div class="logo">POSGEX</div>
     <div class="sp"></div>
-    <div class="chip" id="ver" style="margin-right:6px">v2.6</div>
+    <div class="chip" id="ver" style="margin-right:6px">v2.7</div>
     <div class="chip" id="modelChip">未接入模型</div>
   </div>
 
@@ -1232,7 +1232,18 @@ async function sendMsg(){
 
   const box = document.getElementById('msgList');
   const bubble = document.createElement('div');
-  bubble.className = 'msg a'; bubble.textContent = '…'; box.appendChild(bubble);
+  bubble.className = 'msg a';
+  const think = document.createElement("div");
+  think.style.cssText = "color:#7f9aa6;font-size:11px";
+  const t0 = Date.now();
+  const tick = setInterval(function(){
+    think.textContent = "思考中 · " + Math.round((Date.now()-t0)/1000) + "s";
+  }, 500);
+  think.textContent = "思考中 · 0s";
+  const body_ = document.createElement("div");
+  bubble.appendChild(think);
+  bubble.appendChild(body_);
+  box.appendChild(bubble);
   let out = '';
   try {
     const r = await apiFetch(url, {method:'POST', headers, body:JSON.stringify(body)}, function(){ bubble.textContent='服务端忙，1.5 秒后重试…'; });
@@ -1247,17 +1258,31 @@ async function sendMsg(){
         const json = s.slice(5).trim(); if (json === "[DONE]") continue;
         try {
           const j = JSON.parse(json);
+          const rc = p.proto === 'Anthropic Messages' ? '' : (j.choices?.[0]?.delta?.reasoning_content || '');
+          if (rc) {
+            if (!bubble.querySelector('.why')) {
+              const det = document.createElement('details'); det.className = 'why';
+              det.style.cssText = 'margin:6px 0 0;color:#7f9aa6;font-size:11px';
+              const sm = document.createElement('summary'); sm.textContent = '思考过程';
+              const pre2 = document.createElement('pre');
+              pre2.style.cssText = 'white-space:pre-wrap;margin:6px 0 0;max-height:160px;overflow:auto;font-size:11px;color:#8aa6b2';
+              det.appendChild(sm); det.appendChild(pre2); bubble.insertBefore(det, body_);
+            }
+            bubble.querySelector('.why pre').textContent += rc;
+          }
           const d = p.proto === 'Anthropic Messages'
             ? (j.type === 'content_block_delta' ? (j.delta?.text || '') : '')
             : (j.choices?.[0]?.delta?.content || '');
-          if (d) { out += d; bubble.textContent = out; bubble.scrollIntoView({block:'end'}); }
+          if (d) { if (think.parentNode) { clearInterval(tick); think.remove(); } out += d; body_.textContent = out; bubble.scrollIntoView({block:'end'}); }
         } catch(e) {}
       }
     }
+    clearInterval(tick); if (think.parentNode) think.remove();
     c.msgs.push({role:'assistant', content: out || '(空响应)'});
     saveConvos(); renderMsgs(); renderConvos();
   } catch(e) {
-    bubble.textContent = '调用失败：' + e.message + '\n（多为 CORS 或 Key 无效，可换支持 CORS 的中转）';
+    clearInterval(tick); if (think.parentNode) think.remove();
+    body_.textContent = '调用失败：' + e.message + '\n（多为 CORS 或 Key 无效，可换支持 CORS 的中转）';
   }
 }
 
